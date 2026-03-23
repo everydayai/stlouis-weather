@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<!-- Open this file in a browser, then right-click each image and save as icon-192.png / icon-512.png -->
+<html>
+<body style="background:#111;display:flex;gap:32px;padding:32px;flex-wrap:wrap;align-items:flex-start">
+<script>
+function makeIcon(size) {
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  const ctx = c.getContext("2d");
+
+  // Background
+  const bg = ctx.createLinearGradient(0, 0, size, size);
+  bg.addColorStop(0, "#1a1a2e");
+  bg.addColorStop(1, "#0f3460");
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.roundRect(0, 0, size, size, size * 0.2);
+  ctx.fill();
+
+  // Sun
+  const cx = size * 0.55, cy = size * 0.38, r = size * 0.18;
+  ctx.fillStyle = "#FFD700";
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Sun rays
+  ctx.strokeStyle = "#FFD700";
+  ctx.lineWidth = size * 0.035;
+  ctx.lineCap = "round";
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const r1 = r * 1.35, r2 = r * 1.75;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+    ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2);
+    ctx.stroke();
+  }
+
+  // Cloud body
+  function cloud(x, y, s) {
+    ctx.fillStyle = "#fff";
+    ctx.beginPath();
+    ctx.arc(x, y, s * 0.42, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x + s * 0.35, y + s * 0.08, s * 0.32, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x - s * 0.32, y + s * 0.12, s * 0.28, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(x - s * 0.6, y + s * 0.1, s * 1.26, s * 0.42);
+  }
+  cloud(size * 0.38, size * 0.55, size * 0.42);
+
+  // Label
+  ctx.fillStyle = "rgba(168,200,255,0.9)";
+  ctx.font = `bold ${size * 0.13}px -apple-system, sans-serif`;
+  ctx.textAlign = "center";
+  ctx.fillText("STL", size / 2, size * 0.88);
+
+  const img = document.createElement("img");
+  img.src = c.toDataURL();
+  img.style.cssText = `width:${size}px;height:${size}px;border-radius:${size*0.2}px;display:block`;
+
+  const wrap = document.createElement("div");
+  wrap.style.cssText = "text-align:center;color:#aaa;font-family:sans-serif;font-size:14px";
+  wrap.appendChild(img);
+  wrap.insertAdjacentHTML("beforeend", `<div style="margin-top:8px">Right-click → Save as<br><b style="color:#fff">icon-${size}.png</b></div>`);
+  document.body.appendChild(wrap);
+}
+makeIcon(192);
+makeIcon(512);
+</script>
+</body>
+</html>
