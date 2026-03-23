@@ -1,5 +1,5 @@
 const CACHE = "stl-weather-v1";
-const APP_SHELL = ["/", "/index.html", "/manifest.json", "/icon-192.png", "/icon-512.png"];
+const APP_SHELL = ["/stlouis-weather/", "/stlouis-weather/index.html", "/stlouis-weather/manifest.json", "/stlouis-weather/icon-192.png", "/stlouis-weather/icon-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(
