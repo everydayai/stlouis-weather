@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>St. Louis Weather</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      color: #fff;
+      padding: 24px 16px;
+    }
+
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+    header h1 {
+      font-size: 1.4rem;
+      font-weight: 500;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #a8c8ff;
+      margin-bottom: 4px;
+    }
+    #last-updated {
+      font-size: 0.75rem;
+      color: #6a8db5;
+    }
+    #refresh-btn {
+      background: none;
+      border: 1px solid #3a5a80;
+      color: #a8c8ff;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      margin-top: 10px;
+      transition: background 0.2s;
+    }
+    #refresh-btn:hover { background: rgba(168, 200, 255, 0.1); }
+
+    /* Current weather card */
+    .card {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 20px;
+      padding: 28px;
+      margin-bottom: 16px;
+      backdrop-filter: blur(10px);
+    }
+
+    .current-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .current-temp {
+      font-size: 5rem;
+      font-weight: 200;
+      line-height: 1;
+    }
+    .current-temp sup {
+      font-size: 2rem;
+      vertical-align: super;
+    }
+    .weather-icon {
+      font-size: 5rem;
+      line-height: 1;
+    }
+    .current-desc {
+      font-size: 1.1rem;
+      color: #c0d8ff;
+      text-transform: capitalize;
+      margin-bottom: 6px;
+    }
+    .feels-like {
+      font-size: 0.85rem;
+      color: #7a9dbf;
+    }
+
+    .current-details {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+      padding-top: 20px;
+    }
+    .detail-item {
+      text-align: center;
+    }
+    .detail-label {
+      font-size: 0.7rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #6a8db5;
+      margin-bottom: 4px;
+    }
+    .detail-value {
+      font-size: 1rem;
+      font-weight: 500;
+    }
+
+    /* Hourly scroll */
+    .section-title {
+      font-size: 0.75rem;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #6a8db5;
+      margin-bottom: 12px;
+    }
+    .hourly-scroll {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      scrollbar-width: thin;
+      scrollbar-color: #3a5a80 transparent;
+    }
+    .hourly-scroll::-webkit-scrollbar { height: 4px; }
+    .hourly-scroll::-webkit-scrollbar-track { background: transparent; }
+    .hourly-scroll::-webkit-scrollbar-thumb { background: #3a5a80; border-radius: 2px; }
+
+    .hour-item {
+      flex: 0 0 auto;
+      text-align: center;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px;
+      padding: 12px 14px;
+      min-width: 64px;
+    }
+    .hour-time { font-size: 0.72rem; color: #7a9dbf; margin-bottom: 6px; }
+    .hour-icon { font-size: 1.4rem; margin-bottom: 4px; }
+    .hour-temp { font-size: 0.9rem; font-weight: 500; }
+    .hour-item.now { border-color: #4a8fff; background: rgba(74,143,255,0.12); }
+
+    /* 7-day forecast */
+    .forecast-row {
+      display: flex;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      gap: 12px;
+    }
+    .forecast-row:last-child { border-bottom: none; }
+    .forecast-day { width: 80px; font-size: 0.9rem; color: #c0d8ff; }
+    .forecast-icon { font-size: 1.5rem; width: 36px; text-align: center; }
+    .forecast-desc { flex: 1; font-size: 0.8rem; color: #7a9dbf; }
+    .forecast-temps { display: flex; gap: 10px; }
+    .temp-hi { font-weight: 600; font-size: 0.9rem; }
+    .temp-lo { color: #7a9dbf; font-size: 0.9rem; }
+    .precip-bar-wrap { width: 60px; }
+    .precip-label { font-size: 0.68rem; color: #6a8db5; margin-bottom: 3px; }
+    .precip-bar { height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; overflow: hidden; }
+    .precip-fill { height: 100%; background: #4a8fff; border-radius: 2px; transition: width 0.6s; }
+
+    /* Loading / error */
+    #loading {
+      text-align: center;
+      padding: 60px 0;
+      color: #6a8db5;
+      font-size: 1rem;
+    }
+    #error-msg {
+      display: none;
+      text-align: center;
+      padding: 40px;
+      color: #ff6b6b;
+    }
+
+    .spinner {
+      width: 36px; height: 36px;
+      border: 3px solid rgba(255,255,255,0.1);
+      border-top-color: #4a8fff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 16px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Alerts banner */
+    #alerts-area { margin-bottom: 16px; }
+    .alert-banner {
+      background: rgba(255, 165, 0, 0.15);
+      border: 1px solid rgba(255, 165, 0, 0.4);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 0.85rem;
+      color: #ffd080;
+      margin-bottom: 8px;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 0.7rem;
+      color: #3a5a80;
+      margin-top: 24px;
+      padding-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>&#127968; St. Louis, MO</h1>
+    <div id="last-updated">Fetching weather…</div>
+    <button id="refresh-btn" onclick="loadWeather()">&#8635; Refresh</button>
+  </header>
+
+  <div id="loading">
+    <div class="spinner"></div>
+    Loading weather data…
+  </div>
+
+  <div id="error-msg">
+    <p>&#9888; Could not load weather data.</p>
+    <p style="font-size:0.8rem;color:#888;margin-top:8px">Check your internet connection and try refreshing.</p>
+  </div>
+
+  <div id="weather-content" style="display:none">
+    <div id="alerts-area"></div>
+
+    <!-- Current conditions -->
+    <div class="card" id="current-card">
+      <div class="current-main">
+        <div>
+          <div class="current-temp"><span id="cur-temp">--</span><sup>°F</sup></div>
+          <div class="current-desc" id="cur-desc">--</div>
+          <div class="feels-like">Feels like <span id="cur-feels">--</span>°F</div>
+        </div>
+        <div class="weather-icon" id="cur-icon">--</div>
+      </div>
+      <div class="current-details">
+        <div class="detail-item">
+          <div class="detail-label">Humidity</div>
+          <div class="detail-value" id="cur-humidity">--%</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Wind</div>
+          <div class="detail-value" id="cur-wind">-- mph</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Today's High</div>
+          <div class="detail-value" id="cur-high">--°F</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Today's Low</div>
+          <div class="detail-value" id="cur-low">--°F</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Precip Today</div>
+          <div class="detail-value" id="cur-precip">-- in</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Visibility</div>
+          <div class="detail-value" id="cur-vis">-- mi</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hourly forecast -->
+    <div class="card">
+      <div class="section-title">Hourly Forecast</div>
+      <div class="hourly-scroll" id="hourly-row"></div>
+    </div>
+
+    <!-- 7-day forecast -->
+    <div class="card">
+      <div class="section-title">7-Day Forecast</div>
+      <div id="forecast-list"></div>
+    </div>
+  </div>
+
+  <footer>Weather data from Open-Meteo &bull; No ads, no tracking</footer>
+</div>
+
+<script>
+// St. Louis coordinates
+const LAT = 38.627;
+const LON = -90.199;
+const TZ = "America/Chicago";
+
+// WMO weather code → { label, emoji }
+function wmoInfo(code) {
+  if (code === 0)              return { label: "Clear sky",          emoji: "☀️" };
+  if (code === 1)              return { label: "Mainly clear",       emoji: "🌤️" };
+  if (code === 2)              return { label: "Partly cloudy",      emoji: "⛅" };
+  if (code === 3)              return { label: "Overcast",           emoji: "☁️" };
+  if (code >= 45 && code <=48) return { label: "Foggy",             emoji: "🌫️" };
+  if (code >= 51 && code <=55) return { label: "Drizzle",           emoji: "🌦️" };
+  if (code >= 56 && code <=57) return { label: "Freezing drizzle",  emoji: "🌧️" };
+  if (code >= 61 && code <=65) return { label: "Rain",              emoji: "🌧️" };
+  if (code >= 66 && code <=67) return { label: "Freezing rain",     emoji: "🌨️" };
+  if (code >= 71 && code <=77) return { label: "Snow",              emoji: "❄️" };
+  if (code >= 80 && code <=82) return { label: "Rain showers",      emoji: "🌦️" };
+  if (code === 85 || code===86) return { label: "Snow showers",     emoji: "🌨️" };
+  if (code === 95)             return { label: "Thunderstorm",       emoji: "⛈️" };
+  if (code >= 96 && code <=99) return { label: "Thunderstorm + hail", emoji: "⛈️" };
+  return { label: "Unknown", emoji: "🌡️" };
+}
+
+function formatHour(isoString) {
+  const d = new Date(isoString);
+  const h = d.getHours();
+  if (h === 0) return "12 AM";
+  if (h === 12) return "12 PM";
+  return h < 12 ? `${h} AM` : `${h - 12} PM`;
+}
+
+function dayName(isoDateStr, idx) {
+  if (idx === 0) return "Today";
+  if (idx === 1) return "Tomorrow";
+  const d = new Date(isoDateStr + "T12:00:00");
+  return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+}
+
+async function loadWeather() {
+  document.getElementById("loading").style.display = "block";
+  document.getElementById("weather-content").style.display = "none";
+  document.getElementById("error-msg").style.display = "none";
+
+  const url = [
+    "https://api.open-meteo.com/v1/forecast",
+    `?latitude=${LAT}&longitude=${LON}`,
+    "&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,visibility",
+    "&hourly=temperature_2m,weather_code,precipitation_probability",
+    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max",
+    "&temperature_unit=fahrenheit",
+    "&wind_speed_unit=mph",
+    "&precipitation_unit=inch",
+    `&timezone=${encodeURIComponent(TZ)}`,
+    "&forecast_days=7",
+    "&hourly_units=temperature_2m"
+  ].join("");
+
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("API error " + res.status);
+    const data = await res.json();
+    renderWeather(data);
+  } catch (err) {
+    console.error(err);
+    document.getElementById("loading").style.display = "none";
+    document.getElementById("error-msg").style.display = "block";
+  }
+}
+
+function renderWeather(data) {
+  const cur = data.current;
+  const daily = data.daily;
+  const hourly = data.hourly;
+
+  // --- Current ---
+  const info = wmoInfo(cur.weather_code);
+  document.getElementById("cur-temp").textContent = Math.round(cur.temperature_2m);
+  document.getElementById("cur-desc").textContent = info.label;
+  document.getElementById("cur-icon").textContent = info.emoji;
+  document.getElementById("cur-feels").textContent = Math.round(cur.apparent_temperature);
+  document.getElementById("cur-humidity").textContent = cur.relative_humidity_2m + "%";
+  document.getElementById("cur-wind").textContent = Math.round(cur.wind_speed_10m) + " mph";
+  document.getElementById("cur-high").textContent = Math.round(daily.temperature_2m_max[0]) + "°F";
+  document.getElementById("cur-low").textContent = Math.round(daily.temperature_2m_min[0]) + "°F";
+  document.getElementById("cur-precip").textContent =
+    cur.precipitation !== undefined ? cur.precipitation.toFixed(2) + " in" : "0.00 in";
+
+  const visMiles = cur.visibility !== undefined
+    ? (cur.visibility / 1609.34).toFixed(1) + " mi"
+    : "N/A";
+  document.getElementById("cur-vis").textContent = visMiles;
+
+  // --- Last updated ---
+  const now = new Date(cur.time);
+  document.getElementById("last-updated").textContent =
+    "Updated: " + now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+
+  // --- Hourly (next 24 hours from current hour) ---
+  const curTimeStr = cur.time; // e.g. "2025-03-20T14:00"
+  const curIdx = hourly.time.indexOf(curTimeStr);
+  const startIdx = curIdx >= 0 ? curIdx : 0;
+  const hourlyRow = document.getElementById("hourly-row");
+  hourlyRow.innerHTML = "";
+  for (let i = startIdx; i < Math.min(startIdx + 25, hourly.time.length); i++) {
+    const item = document.createElement("div");
+    item.className = "hour-item" + (i === startIdx ? " now" : "");
+    const hInfo = wmoInfo(hourly.weather_code[i]);
+    const precip = hourly.precipitation_probability ? hourly.precipitation_probability[i] : null;
+    item.innerHTML = `
+      <div class="hour-time">${i === startIdx ? "Now" : formatHour(hourly.time[i])}</div>
+      <div class="hour-icon">${hInfo.emoji}</div>
+      <div class="hour-temp">${Math.round(hourly.temperature_2m[i])}°</div>
+      ${precip !== null ? `<div style="font-size:0.68rem;color:#4a8fff;margin-top:3px">${precip}%</div>` : ""}
+    `;
+    hourlyRow.appendChild(item);
+  }
+
+  // --- 7-day forecast ---
+  const forecastList = document.getElementById("forecast-list");
+  forecastList.innerHTML = "";
+  for (let i = 0; i < daily.time.length; i++) {
+    const dInfo = wmoInfo(daily.weather_code[i]);
+    const precipIn = daily.precipitation_sum[i] || 0;
+    const precipPct = daily.precipitation_probability_max
+      ? (daily.precipitation_probability_max[i] || 0)
+      : 0;
+    const row = document.createElement("div");
+    row.className = "forecast-row";
+    row.innerHTML = `
+      <div class="forecast-day">${dayName(daily.time[i], i)}</div>
+      <div class="forecast-icon">${dInfo.emoji}</div>
+      <div class="forecast-desc">${dInfo.label}</div>
+      <div class="precip-bar-wrap">
+        <div class="precip-label">&#128167; ${precipPct}%</div>
+        <div class="precip-bar"><div class="precip-fill" style="width:${precipPct}%"></div></div>
+      </div>
+      <div class="forecast-temps">
+        <span class="temp-hi">${Math.round(daily.temperature_2m_max[i])}°</span>
+        <span class="temp-lo">${Math.round(daily.temperature_2m_min[i])}°</span>
+      </div>
+    `;
+    forecastList.appendChild(row);
+  }
+
+  document.getElementById("loading").style.display = "none";
+  document.getElementById("weather-content").style.display = "block";
+}
+
+// Auto-refresh every 15 minutes
+loadWeather();
+setInterval(loadWeather, 15 * 60 * 1000);
+</script>
+</body>
+</html>
